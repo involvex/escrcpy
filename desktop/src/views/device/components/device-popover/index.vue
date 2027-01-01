@@ -23,6 +23,15 @@
           <el-descriptions-item :label="$t('device.serial')">
             {{ deviceInfo.id }}
           </el-descriptions-item>
+          <el-descriptions-item :label="$t('device.connectionType')">
+            {{ props.device.wifi ? $t('device.connectionType.wireless') : $t('device.connectionType.usb') }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="$t('device.lastSeen')">
+            {{ lastSeenLabel }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="$t('device.reconnectCount')">
+            {{ Number.isFinite(Number(props.device.reconnectCount)) ? props.device.reconnectCount : 0 }}
+          </el-descriptions-item>
 
           <template v-if="liveBattery">
             <el-descriptions-item :label="$t('device.battery')">
@@ -56,6 +65,24 @@
             stroke-width="1.5"
           />
         </svg>
+
+        <div v-if="historySparkPath" class="mt-2">
+          <div class="text-xs text-gray-500 mb-1">
+            {{ $t('device.batteryHistory') }}
+          </div>
+          <svg
+            viewBox="0 0 100 24"
+            preserveAspectRatio="none"
+            class="w-full h-6 text-primary-400"
+          >
+            <path
+              :d="historySparkPath"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+          </svg>
+        </div>
       </div>
     </div>
 
@@ -64,6 +91,7 @@
 </template>
 
 <script setup>
+import { batteryHistoryStore } from '$/database/modules/battery-history/index.js'
 import { buildSparklinePath } from '$/utils/device/telemetry/index.js'
 
 const props = defineProps({
@@ -76,6 +104,7 @@ const props = defineProps({
 const telemetryStore = useTelemetryStore()
 
 const loading = ref(false)
+const historyLevels = ref([])
 
 const deviceInfo = ref({
   screencap: void 0,
@@ -94,6 +123,10 @@ const batterySparkPath = computed(() => {
   return buildSparklinePath(levels, { width: 100, height: 24 })
 })
 
+const historySparkPath = computed(() => {
+  return buildSparklinePath(historyLevels.value, { width: 100, height: 24 })
+})
+
 watch(
   () => telemetryStore.entries[props.device.id]?.battery,
   (battery) => {
@@ -102,6 +135,20 @@ watch(
     }
   },
 )
+
+const lastSeenLabel = computed(() => {
+  const lastSeenAt = Number(props.device.lastSeenAt)
+  if (Number.isFinite(lastSeenAt) && lastSeenAt > 0) {
+    return new Date(lastSeenAt).toLocaleString()
+  }
+
+  const updatedAt = Number(telemetryStore.entries[props.device.id]?.updatedAt)
+  if (Number.isFinite(updatedAt) && updatedAt > 0) {
+    return new Date(updatedAt).toLocaleString()
+  }
+
+  return '-'
+})
 
 const connectFlag = computed(() => ['device', 'emulator'].includes(props.device.status))
 
@@ -141,9 +188,22 @@ async function onBeforeEnter() {
     getScreencap()
   }, 5 * 1000)
 
-  await Promise.allSettled([getScreencap(), getBattery()])
+  await Promise.allSettled([getScreencap(), getBattery(), loadBatteryHistory()])
 
   loading.value = false
+}
+
+async function loadBatteryHistory() {
+  try {
+    const rows = await batteryHistoryStore.recent(props.device.id, 100)
+    historyLevels.value = (rows || [])
+      .map(row => row.level)
+      .filter(level => Number.isFinite(level))
+  }
+  catch (error) {
+    historyLevels.value = []
+    console.warn(error?.message || error)
+  }
 }
 
 async function getScreencap() {
@@ -182,6 +242,7 @@ function onBeforeLeave() {
 function onAfterLeave() {
   onViewerClose()
   loading.value = false
+  historyLevels.value = []
 }
 
 function onError() {

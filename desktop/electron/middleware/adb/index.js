@@ -10,6 +10,7 @@ import { ProcessManager } from '$electron/process/manager.js'
 import { streamToBase64 } from '$electron/helpers/index.js'
 import { sheller } from '$electron/helpers/shell/index.js'
 import { parseBatteryDump } from './helpers/battery/index.js'
+import { createDeviceEnrichmentCache } from './helpers/device-cache/index.js'
 import { ADBDownloader } from './helpers/downloader/index.js'
 import adbScanner, { MDNS_CONFIG, probeDeviceCandidates, scanMdnsDevices } from './helpers/scanner/index.js'
 import { ADBUploader } from './helpers/uploader/index.js'
@@ -38,6 +39,7 @@ function getPinnedAdbBin() {
 }
 
 const logcatReaders = new Map()
+const deviceEnrichmentCache = createDeviceEnrichmentCache()
 
 onQuitBefore(() => {
   closeAllLogcats()
@@ -530,6 +532,7 @@ async function getDeviceList() {
   await pruneOfflineWireless()
 
   const listDevicesWithPaths = await client.listDevicesWithPaths()
+  deviceEnrichmentCache.prune(listDevicesWithPaths.map(item => item.id))
   const devices = listDevicesWithPaths.filter(item => !['offline'].includes(item.type))
 
   const concurrencyLimit = Number(electronStore.get('common.concurrencyLimit') ?? 10)
@@ -548,15 +551,32 @@ async function getDeviceList() {
           }
         }
 
-        const [serialNo, screenSize] = await Promise.all([
-          getSerialNo(item.id),
-          getScreenSize(item.id),
-        ])
-        return {
-          ...item,
+        const cached = deviceEnrichmentCache.get(item.id)
+        if (cached?.serialNo && cached.screenFresh) {
+          return {
+            ...item,
+            serialNo: cached.serialNo,
+            screenWidth: cached.screenWidth,
+            screenHeight: cached.screenHeight,
+          }
+        }
+
+        // Serial is immutable per id; screen size expires because wm size override can change.
+        const serialNo = cached?.serialNo || await getSerialNo(item.id)
+        const screenSize = cached?.screenFresh
+          ? { width: cached.screenWidth, height: cached.screenHeight }
+          : await getScreenSize(item.id)
+
+        const enriched = {
           serialNo,
           screenWidth: screenSize?.width ?? null,
           screenHeight: screenSize?.height ?? null,
+        }
+        deviceEnrichmentCache.set(item.id, enriched)
+
+        return {
+          ...item,
+          ...enriched,
         }
       }),
     ),

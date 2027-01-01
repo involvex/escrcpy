@@ -3,6 +3,8 @@ import {
   buildSparklinePath,
   createSampleRing,
   evaluateBatteryAlerts,
+  isSampleExpired,
+  TELEMETRY_DEFAULTS,
 } from '../src/utils/device/telemetry/index.js'
 
 describe('evaluateBatteryAlerts', () => {
@@ -97,5 +99,25 @@ describe('buildSparklinePath', () => {
   it('needs at least two finite points', () => {
     expect(buildSparklinePath([])).toBe('')
     expect(buildSparklinePath([7])).toBe('')
+  })
+})
+
+describe('isSampleExpired', () => {
+  const now = 1_000_000
+  const retention = TELEMETRY_DEFAULTS.batteryHistoryRetentionMs
+
+  it('keeps samples inside the retention window', () => {
+    expect(isSampleExpired({ ts: now - retention }, now, retention)).toBe(false)
+    expect(isSampleExpired({ ts: now }, now, retention)).toBe(false)
+  })
+
+  it('expires samples older than the retention window', () => {
+    expect(isSampleExpired({ ts: now - retention - 1 }, now, retention)).toBe(true)
+  })
+
+  it('treats missing timestamps as expired', () => {
+    expect(isSampleExpired({}, now, retention)).toBe(true)
+    expect(isSampleExpired(undefined, now, retention)).toBe(true)
+    expect(isSampleExpired({ ts: Number.NaN }, now, retention)).toBe(true)
   })
 })

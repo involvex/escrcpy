@@ -7,6 +7,27 @@ export const TELEMETRY_DEFAULTS = {
   maxSamples: 60,
   lowBatteryPercent: 20,
   hotTemperatureCelsius: 45,
+  batteryHistoryRetentionMs: 7 * 24 * 60 * 60 * 1000,
+}
+
+/**
+ * Whether a persisted battery sample is older than the retention window.
+ * Missing or non-finite timestamps are treated as expired.
+ * @param {{ ts?: number }} [sample]
+ * @param {number} now
+ * @param {number} [retentionMs]
+ * @returns {boolean}
+ */
+export function isSampleExpired(sample, now, retentionMs = TELEMETRY_DEFAULTS.batteryHistoryRetentionMs) {
+  const ts = Number(sample?.ts)
+  const current = Number(now)
+  const retention = Number(retentionMs)
+
+  if (!Number.isFinite(ts) || !Number.isFinite(current) || !Number.isFinite(retention) || retention < 0) {
+    return true
+  }
+
+  return current - ts > retention
 }
 
 /**

@@ -15,7 +15,7 @@ import Dexie from 'dexie'
 const DB_NAME = 'escrcpy_local_db'
 
 // Current database version
-const DB_VERSION = 7
+const DB_VERSION = 8
 
 /**
  * Module schema configuration
@@ -56,6 +56,15 @@ const MODULE_SCHEMAS = {
   copilotTask: {
     copilotTasks: 'id, status, createdAt, finishedAt',
   },
+  /**
+   * Battery history module
+   * - id: Auto-increment sample identifier
+   * - deviceId: Device ID
+   * - ts: Sample timestamp
+   */
+  batteryHistory: {
+    batteryHistory: '++id, deviceId, ts, [deviceId+ts]',
+  },
 }
 
 /**
@@ -83,6 +92,8 @@ class AppDatabase extends Dexie {
     this.schedules = this.table('schedules')
     // Copilot task module
     this.copilotTasks = this.table('copilotTasks')
+    // Battery history module
+    this.batteryHistory = this.table('batteryHistory')
   }
 
   /**
