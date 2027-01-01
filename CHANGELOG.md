@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Features
+
+- Persist battery telemetry history in Dexie and show a history sparkline in the device popover (FEAT-008 / QW-7)
+- Show connection type, last-seen time, and in-session reconnect count in the device popover (FEAT-022, latency ping deferred)
+- Cache device serial and screen-size enrichment during device-list refresh (FEAT-017)
+- Upgrade bundled scrcpy to 5.0.1 and ship the accompanying audit follow-ups (`6a58391f9`)
+- Gate mirror hotkeys on the frontmost mirror window and restore them when focus events are missed (`51575e141`, `33099d0d0`, `30cf8ce55`)
+- Prefer bundled adb/scrcpy and harden wireless mirroring (`480e48771`)
+
+### Chores
+
+- Unify Windows dist output and bump same-major dependencies (PR #1, `7929705ef`)
+- Migrate format, lint, and typecheck to bun fmt, bun lint, and bun check (PR #2, `48d59c6c3`)
+
 ## [2.11.1](https://github.com/viarotel/escrcpy-x/compare/v2.11.0...v2.11.1) (2026-05-19)
 
 ### Bug Fixes

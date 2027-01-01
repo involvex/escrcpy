@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import { capitalize } from 'lodash-es'
 import { name as packageName } from '$root/package.json'
 import {
+  applySeenState,
   getCurrentDevices,
   getHistoryDevices,
   mergeDevices,
@@ -62,7 +63,10 @@ export const useDeviceStore = defineStore('app-device', () => {
   async function getList() {
     const historyDevices = getHistoryDevices()
     const currentDevices = await getCurrentDevices()
-    const mergedDevices = mergeDevices(historyDevices, currentDevices)
+    const mergedDevices = applySeenState(
+      mergeDevices(historyDevices, currentDevices),
+      list.value,
+    )
     saveDevicesToStore(mergedDevices)
     list.value = mergedDevices
     return mergedDevices

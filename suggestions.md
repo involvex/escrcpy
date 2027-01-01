@@ -18,7 +18,7 @@ Each suggestion lists the current state with concrete file references, a propose
 | FEAT-005 | High     | Feature Gap     | Preference profile export / import / backup (with validation + safe apply)            | High       | Medium     | 95%        | ✅ **DONE**                                                                                |
 | FEAT-006 | High     | DevEx           | CI workflow for lint + typecheck + unit tests on PRs                                  | Medium     | Low        | 95%        | ✅ **DONE**                                                                                |
 | FEAT-007 | High     | Feature         | Device group control (synchronized input across multiple devices)                     | High       | High       | 85%        | ❌ **NOT DONE**                                                                            |
-| FEAT-008 | Medium   | Feature         | Battery & device telemetry monitor with alerts and history                            | Medium     | Medium     | 90%        | 🟡 **PARTIAL** (Dexie history deferred)                                                    |
+| FEAT-008 | Medium   | Feature         | Battery & device telemetry monitor with alerts and history                            | Medium     | Medium     | 90%        | ✅ **DONE** (Dexie history + popover sparkline; 7-day retention)                           |
 | FEAT-009 | Medium   | Feature         | Recording post-processing: GIF export, trim, frame extraction                         | Medium     | Medium     | 90%        | ❌ **NOT DONE**                                                                            |
 | FEAT-010 | Medium   | Maintainability | Unit tests for pure parsers (scrcpy/adb output parsing)                               | Medium     | Low        | 95%        | ✅ **DONE**                                                                                |
 | FEAT-011 | Medium   | Feature         | Logcat enhancements: export, saved filter presets, crash-log bundle sharing           | Medium     | Low–Medium | 90%        | ✅ **DONE** (CSV export, filter presets, crash bundles, configurable buffer, context menu) |
@@ -27,7 +27,7 @@ Each suggestion lists the current state with concrete file references, a propose
 | FEAT-014 | Medium   | Feature         | Tray device submenu (per-device connect / mirror / disconnect)                        | Medium     | Low        | 95%        | ✅ **DONE**                                                                                |
 | FEAT-015 | Medium   | Feature         | Keyboard mapping editor (PC keys → device touches/keyevents)                          | High       | High       | 80%        | ✅ **DONE** (fully implemented: keymap editor, profiles, global shortcuts, import/export)  |
 | FEAT-016 | Medium   | Feature         | Real CLI beyond `escrcpy` dev launcher (headless mirror/record/screenshot)            | Medium     | Medium     | 85%        | ✅ **DONE**                                                                                |
-| FEAT-017 | Low      | Performance     | Cache serial/screen-size enrichment in `getDeviceList` polling                        | Low–Medium | Low        | 85%        | ❌ **NOT DONE**                                                                            |
+| FEAT-017 | Low      | Performance     | Cache serial/screen-size enrichment in `getDeviceList` polling                        | Low–Medium | Low        | 85%        | ✅ **DONE**                                                                                |
 | FEAT-018 | Low      | Feature         | Gamepad support toggle in preferences                                                 | Low        | Medium     | 80%        | ✅ **DONE**                                                                                |
 | FEAT-019 | Low      | Hygiene         | Remove or wire up unused dependencies (`ga-gtag`)                                     | Low        | Low        | 100%       | ✅ **DONE** (moved to root devDependencies)                                                |
 | FEAT-020 | Low      | i18n/A11y       | Additional locales, RTL audit for Arabic, accessibility pass                          | Low        | Medium     | 80%        | ❌ **NOT DONE**                                                                            |
@@ -151,7 +151,7 @@ Each suggestion lists the current state with concrete file references, a propose
 
 - **Category:** Feature / Monitoring
 - **Files:** `desktop/src/store/device/index.js`, `desktop/electron/middleware/adb/`
-- **Current state:** Device list shows basic status (online/offline/unauthorized). No connection quality metrics, reconnect history, or USB/Wi-Fi signal info.
+- **Current state:** ✅ **DONE** (cheap scope). Device popover now shows connection type (USB/Wi-Fi), last-seen time, and in-session reconnect count. ADB latency ping, authorization-status history, and a standalone health dashboard remain deferred.
 - **Suggested improvement:** Add a health panel showing: connection type (USB/Wi-Fi), last seen, reconnect count, ADB latency (ping), and authorization status history. Could reuse telemetry infrastructure.
 - **Impact:** Medium. **Effort:** Medium. **Confidence:** 80%.
 
@@ -188,7 +188,7 @@ Each suggestion lists the current state with concrete file references, a propose
 | **QW-4** | Add `taskNotifications` preference + skeleton notification service | ~2–3 hr     | `desktop/src/models/preference/common/index.js`, new `desktop/electron/services/notifications/`, IPC handlers in `handles/index.js`, emitters in scrcpy/batch/schedule/copilot | ✅ DONE |
 | **QW-5** | Add filter presets to logcat filter-bar                            | ~2 hr       | `desktop/pages/logcat/components/filter-bar/index.vue`, electron-store key `logcat.filterPresets`, UI for save/load/delete                                                     | ✅ DONE |
 | **QW-6** | Add crash-bundle export (zip logs + screenshot + device info)      | ~2–3 hr     | `desktop/src/hooks/useLogcat/index.js`, `desktop/src/hooks/useScreenshotAction/index.js`, new IPC for zip creation                                                             | ✅ DONE |
-| **QW-7** | Add Dexie persistence for battery history                          | ~3–4 hr     | `desktop/src/store/telemetry/index.js`, Dexie schema migration, device popover history tab                                                                                     | ❌      |
+| **QW-7** | Add Dexie persistence for battery history                          | ~3–4 hr     | `desktop/src/store/telemetry/index.js`, Dexie schema migration, device popover history tab                                                                                     | ✅ DONE |
 | **QW-8** | Add copilot token tracking to schema + history view                | ~2–3 hr     | `desktop/src/database/modules/copilot-task/store.js`, `desktop/electron/modules/copilot/helpers/service.js`, history component                                                 | ✅ DONE |
 
 ---

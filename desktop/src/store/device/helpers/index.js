@@ -50,6 +50,65 @@ export const deviceSortModel = deviceStatusDict.reduce((obj, item, index) => {
   return obj
 }, {})
 
+const ONLINE_DEVICE_STATUSES = new Set(['device', 'emulator'])
+
+export function isOnlineDeviceStatus(status) {
+  return ONLINE_DEVICE_STATUSES.has(status)
+}
+
+/**
+ * In-session last-seen + reconnect tracking.
+ * First sighting never counts as a reconnect. Persisted history devices are
+ * offline after restart, so callers must pass previous in-memory state only.
+ *
+ * @param {{ status?: string, lastSeenAt?: number, reconnectCount?: number } | undefined} prev
+ * @param {{ status?: string, now?: number }} next
+ * @returns {{ lastSeenAt: number | null, reconnectCount: number }}
+ */
+export function nextSeenState(prev, { status, now = Date.now() } = {}) {
+  const isOnline = isOnlineDeviceStatus(status)
+  const wasOnline = isOnlineDeviceStatus(prev?.status)
+  const previouslySeen = Boolean(prev)
+
+  let reconnectCount = Number.isFinite(Number(prev?.reconnectCount))
+    ? Number(prev.reconnectCount)
+    : 0
+  let lastSeenAt = Number.isFinite(Number(prev?.lastSeenAt))
+    ? Number(prev.lastSeenAt)
+    : null
+
+  if (isOnline) {
+    lastSeenAt = now
+    if (previouslySeen && !wasOnline) {
+      reconnectCount += 1
+    }
+  }
+
+  return { lastSeenAt, reconnectCount }
+}
+
+/**
+ * Attach in-session seen-state to a merged device list.
+ * @param {Array} devices
+ * @param {Array} previousDevices
+ * @param {number} [now]
+ */
+export function applySeenState(devices, previousDevices, now = Date.now()) {
+  const previousById = new Map((previousDevices || []).map(device => [device.id, device]))
+
+  return (devices || []).map((device) => {
+    const seen = nextSeenState(previousById.get(device.id), {
+      status: device.status,
+      now,
+    })
+
+    return {
+      ...device,
+      ...seen,
+    }
+  })
+}
+
 /**
  * Merge history and current device lists
  * @param {Array} historyDevices - History devices list

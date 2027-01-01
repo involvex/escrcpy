@@ -1,5 +1,6 @@
 import pLimit from 'p-limit'
 import { defineStore } from 'pinia'
+import { batteryHistoryStore } from '$/database/modules/battery-history/index.js'
 import {
   createSampleRing,
   evaluateBatteryAlerts,
@@ -33,14 +34,43 @@ export const useTelemetryStore = defineStore('app-telemetry', () => {
       updatedAt: Date.now(),
     }
 
+    const ts = Date.now()
+
     ensureRing(deviceId).push({
       level: battery?.batteryPercentage,
       temp: battery?.temperatureCelsius,
+      isCharging: battery?.isCharging,
+      ts,
     })
 
     samples.value[deviceId] = rings.get(deviceId).toArray()
 
+    persistSample(deviceId, battery, ts)
     notifyAlerts(deviceId, battery)
+  }
+
+  function persistSample(deviceId, battery, ts) {
+    // Polling is sync and fan-out via Promise.allSettled; never block on IndexedDB.
+    void batteryHistoryStore.record({
+      deviceId,
+      ts,
+      level: battery?.batteryPercentage,
+      temp: battery?.temperatureCelsius,
+      charging: Boolean(battery?.isCharging),
+    }).then((result) => {
+      if (result && result.success === false) {
+        console.warn('[telemetry] persist battery sample failed', result.error?.message)
+      }
+    }).catch((error) => {
+      console.warn('[telemetry] persist battery sample failed', error?.message || error)
+    })
+  }
+
+  function pruneHistory() {
+    const cutoff = Date.now() - TELEMETRY_DEFAULTS.batteryHistoryRetentionMs
+    void batteryHistoryStore.pruneOlderThan(cutoff).catch((error) => {
+      console.warn('[telemetry] prune battery history failed', error?.message || error)
+    })
   }
 
   function notifyAlerts(deviceId, battery) {
@@ -118,6 +148,7 @@ export const useTelemetryStore = defineStore('app-telemetry', () => {
     }
 
     polling.value = true
+    pruneHistory()
     tick()
     timer = setInterval(tick, Math.max(5000, intervalMs))
   }
